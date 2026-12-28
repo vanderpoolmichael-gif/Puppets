@@ -1,0 +1,60 @@
+name: Update Airtable Lines
+
+on:
+  schedule:
+    - cron: '0 * * * *' # Runs automatically every hour
+  workflow_dispatch:    # Lets you run it manually anytime
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch Airtable & rebuild index.html
+        env:
+          TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
+          TABLE: ${{ secrets.AIRTABLE_TABLE_NAME }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const escapeHtml = s => String(s ?? "").replace(/[&<>"'\'']/g, c => ({
+              "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'\''":"&#39;"
+            }[c]));
+
+            (async () => {
+              const url = `https://api.airtable.com/v0/${process.env.BASE_ID}/${encodeURIComponent(process.env.TABLE)}`;
+              const res = await fetch(url, { headers: { Authorization: `Bearer ${process.env.TOKEN}` } });
+              const data = await res.json();
+
+              const lines = (data.records || []).map(r => {
+                const name = escapeHtml(r.fields.Show Name);
+                const status = escapeHtml(r.fields.Show Name);
+                return `  <p>${name} — ${status}</p>`;
+              }).join("\n");
+
+              const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { margin: 0; font-family: sans-serif; font-size: 16px; line-height: 1.6; color: #111; background: transparent; }
+    p { margin: 0 0 8px 0; }
+  </style>
+</head>
+<body>
+${lines}
+</body>
+</html>`;
+              fs.writeFileSync("index.html", html);
+            })();
+          '
+
+      - name: Commit updated index.html
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add index.html
+          git diff --staged --quiet || git commit -m "Update Airtable lines"
+          git push
