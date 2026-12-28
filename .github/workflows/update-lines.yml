@@ -17,7 +17,7 @@ jobs:
           BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
           TABLE: ${{ secrets.AIRTABLE_TABLE_NAME }}
         run: |
-          node -e '
+          node - << 'EOF'
             const fs = require("fs");
             const escapeHtml = s => String(s ?? "").replace(/[&<>"'\'']/g, c => ({
               "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'\''":"&#39;"
@@ -29,8 +29,8 @@ jobs:
               const data = await res.json();
 
               const lines = (data.records || []).map(r => {
-                const name = escapeHtml(r.fields.Show Name);
-                const status = escapeHtml(r.fields.Show Name);
+                const name = escapeHtml(r.fields["Show Name"]);
+                const status = escapeHtml(r.fields["Show Name"]);
                 return `  <p>${name} — ${status}</p>`;
               }).join("\n");
 
