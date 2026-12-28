@@ -19,23 +19,32 @@ jobs:
         run: |
           node - << 'EOF'
             const fs = require("fs");
-            const escapeHtml = s => String(s ?? "").replace(/[&<>"'\'']/g, c => ({
-              "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'\''":"&#39;"
-            }[c]));
+            const escapeHtml = (s) =>
+              String(s ?? "").replace(/[&<>"']/g, (c) => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                "\"": "&quot;",
+                "'": "&#39;",
+              }[c]));
 
             (async () => {
               const url = `https://api.airtable.com/v0/${process.env.BASE_ID}/${encodeURIComponent(process.env.TABLE)}`;
-              const res = await fetch(url, { headers: { Authorization: `Bearer ${process.env.TOKEN}` } });
+              const res = await fetch(url, {
+                headers: { Authorization: `Bearer ${process.env.TOKEN}` },
+              });
               const data = await res.json();
 
-              const lines = (data.records || []).map(r => {
-                const name = escapeHtml(r.fields["Show Name"]);
-                const status = escapeHtml(r.fields["Show Name"]);
-                return `  <p>${name} — ${status}</p>`;
-              }).join("\n");
+              const lines = (data.records || [])
+                .map((r) => {
+                  const name = escapeHtml(r.fields["Show Name"]);
+                  return name ? `  <p>${name}</p>` : "";
+                })
+                .filter(Boolean)
+                .join("\n");
 
               const html = `<!DOCTYPE html>
-        <html lang="en">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <style>
@@ -49,7 +58,7 @@ ${lines}
 </html>`;
               fs.writeFileSync("index.html", html);
             })();
-          '
+          EOF
 
       - name: Commit updated index.html
         run: |
