@@ -67,3 +67,4 @@ ${lines}
           git add index.html
           git diff --staged --quiet || git commit -m "Update Airtable lines"
           git push
+ 
