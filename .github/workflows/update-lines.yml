@@ -43,8 +43,8 @@ jobs:
                 .filter(Boolean)
                 .join("\n");
 
-              const html = `<!DOCTYPE html>
-
+              const html = '<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <style>
